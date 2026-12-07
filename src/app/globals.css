@@ -26,6 +26,8 @@ html {
   font-family: var(--font-body);
   scroll-behavior: auto;
   overflow-x: clip;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(178, 140, 104, 0.52) var(--bg-primary);
 }
 
 body {
@@ -48,8 +50,9 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-hairline);
-  border-radius: 999px;
+  background: rgba(178, 140, 104, 0.48);
+  border-radius: 9999px;
+  border: 1px solid var(--bg-primary);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -155,6 +158,11 @@ body {
   html.has-champagne-cursor,
   html.has-champagne-cursor * {
     cursor: none !important;
+  }
+
+  html.has-champagne-cursor input:not([type="range"]):not([type="hidden"]),
+  html.has-champagne-cursor textarea {
+    cursor: text !important;
   }
 }
 

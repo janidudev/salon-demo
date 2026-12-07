@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { AnimatePresence, m } from "framer-motion";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown } from "lucide-react";
 import { InstagramIcon } from "@/components/Icons";
 import { useBooking } from "@/context/BookingContext";
 import { clientConfig } from "@/lib/config";
@@ -18,8 +19,39 @@ export function BookingSection() {
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [serviceMenuOpen, setServiceMenuOpen] = useState(false);
+  const serviceDropdownRef = useRef<HTMLDivElement>(null);
 
   const effectiveService = selectedService || services[0]?.title || "";
+  const activeServiceObj = services.find((s) => s.title === effectiveService);
+  const effectiveServiceLabel = activeServiceObj
+    ? `${activeServiceObj.id} · ${activeServiceObj.title}`
+    : effectiveService;
+
+  useEffect(() => {
+    if (!serviceMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setServiceMenuOpen(false);
+      }
+    };
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        serviceDropdownRef.current &&
+        !serviceDropdownRef.current.contains(event.target as Node)
+      ) {
+        setServiceMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [serviceMenuOpen]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -139,14 +171,15 @@ export function BookingSection() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`View studio inspiration ${idx + 1} on Instagram`}
-                      className="group aspect-[3/4] overflow-hidden rounded-[16px] bg-[var(--bg-surface)] shadow-sm"
+                      className="group relative aspect-[3/4] overflow-hidden rounded-[16px] bg-[var(--bg-surface)] shadow-sm"
                     >
-                      <img
+                      <Image
                         src={imgPath}
                         alt=""
                         aria-hidden="true"
-                        loading="lazy"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                        fill
+                        sizes="(max-width: 640px) 30vw, 150px"
+                        className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
                       />
                     </a>
                   ))}
@@ -159,7 +192,7 @@ export function BookingSection() {
           <div className="lg:col-span-7 flex flex-col justify-center">
             <AnimatePresence mode="wait" initial={false}>
               {submitted ? (
-                <motion.div
+                <m.div
                   key="booking-confirmation"
                   role="status"
                   initial={{ opacity: 0, y: 12, scale: 0.985 }}
@@ -197,7 +230,7 @@ export function BookingSection() {
                     </p>
                   </div>
 
-                  <motion.button
+                  <m.button
                     type="button"
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.98 }}
@@ -209,10 +242,10 @@ export function BookingSection() {
                     className="mt-7 inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[var(--bg-primary)] px-6 py-3 text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-ink)] transition-colors hover:bg-[var(--bg-contrast)] hover:text-[var(--text-on-contrast)]"
                   >
                     Submit Another Enquiry
-                  </motion.button>
-                </motion.div>
+                  </m.button>
+                </m.div>
               ) : (
-                <motion.form
+                <m.form
                   key="booking-form"
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -283,9 +316,10 @@ export function BookingSection() {
                       />
                     </div>
 
-                    <div>
+                    <div ref={serviceDropdownRef} className="relative">
                       <div className="flex items-center justify-between gap-2">
                         <label
+                          id="booking-service-label"
                           htmlFor="booking-service"
                           className="block type-eyebrow text-[var(--text-muted)]"
                         >
@@ -297,29 +331,104 @@ export function BookingSection() {
                           </span>
                         ) : null}
                       </div>
-                      <select
-                        id="booking-service"
+
+                      <input
+                        type="hidden"
                         name="service"
                         value={effectiveService}
-                        onChange={(e) => setSelectedService(e.target.value)}
-                        className="mt-2 h-[56px] w-full cursor-pointer rounded-[14px] bg-[var(--bg-primary)] px-4 text-base text-[var(--text-ink)] border border-transparent transition-colors focus:border-[var(--accent)]/40 focus:outline-none"
+                      />
+
+                      <button
+                        id="booking-service"
+                        type="button"
+                        aria-haspopup="listbox"
+                        aria-expanded={serviceMenuOpen}
+                        aria-labelledby="booking-service-label booking-service"
+                        onClick={() => setServiceMenuOpen((prev) => !prev)}
+                        className="mt-2 flex h-[56px] w-full items-center justify-between gap-3 rounded-[14px] bg-[var(--bg-primary)] px-4 text-left text-base text-[var(--text-ink)] border border-transparent transition-colors hover:border-[var(--accent)]/25 focus:border-[var(--accent)]/40 focus:outline-none"
                       >
-                        {services.map((service) => (
-                          <option
-                            key={service.id}
-                            value={service.title}
-                            className="bg-[var(--bg-primary)] text-[var(--text-ink)]"
+                        <span className="truncate">{effectiveServiceLabel}</span>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${
+                            serviceMenuOpen ? "rotate-180 text-[var(--accent)]" : ""
+                          }`}
+                          strokeWidth={1.5}
+                        />
+                      </button>
+
+                      <AnimatePresence>
+                        {serviceMenuOpen ? (
+                          <m.div
+                            role="listbox"
+                            aria-labelledby="booking-service-label"
+                            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                            transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
+                            className="absolute left-0 right-0 top-[calc(100%+8px)] z-30 max-h-[280px] overflow-y-auto rounded-[18px] bg-[var(--bg-primary)] p-1.5 shadow-[0_24px_60px_-16px_rgba(29,24,21,0.18)] ring-1 ring-[var(--border-hairline)]"
                           >
-                            {service.id} · {service.title}
-                          </option>
-                        ))}
-                        <option
-                          value="General Hair Enquiry"
-                          className="bg-[var(--bg-primary)] text-[var(--text-ink)]"
-                        >
-                          General Hair Enquiry
-                        </option>
-                      </select>
+                            {services.map((service) => {
+                              const isSelected =
+                                effectiveService === service.title;
+                              return (
+                                <button
+                                  key={service.id}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isSelected}
+                                  onClick={() => {
+                                    setSelectedService(service.title);
+                                    setServiceMenuOpen(false);
+                                  }}
+                                  className={`flex w-full items-center justify-between gap-3 rounded-[12px] px-3.5 py-2.5 text-left text-[14px] transition-colors ${
+                                    isSelected
+                                      ? "bg-[var(--bg-surface)] font-medium text-[var(--text-ink)]"
+                                      : "text-[var(--text-ink)]/85 hover:bg-[var(--bg-surface)]/65"
+                                  }`}
+                                >
+                                  <span className="truncate">
+                                    <span className="mr-2 font-medium text-[var(--accent)]">
+                                      {service.id}
+                                    </span>
+                                    {service.title}
+                                  </span>
+                                  {isSelected ? (
+                                    <Check
+                                      className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                                      strokeWidth={1.75}
+                                    />
+                                  ) : null}
+                                </button>
+                              );
+                            })}
+
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={
+                                effectiveService === "General Hair Enquiry"
+                              }
+                              onClick={() => {
+                                setSelectedService("General Hair Enquiry");
+                                setServiceMenuOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between gap-3 rounded-[12px] px-3.5 py-2.5 text-left text-[14px] transition-colors ${
+                                effectiveService === "General Hair Enquiry"
+                                  ? "bg-[var(--bg-surface)] font-medium text-[var(--text-ink)]"
+                                  : "text-[var(--text-ink)]/85 hover:bg-[var(--bg-surface)]/65"
+                              }`}
+                            >
+                              <span>General Hair Enquiry</span>
+                              {effectiveService === "General Hair Enquiry" ? (
+                                <Check
+                                  className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                                  strokeWidth={1.75}
+                                />
+                              ) : null}
+                            </button>
+                          </m.div>
+                        ) : null}
+                      </AnimatePresence>
                     </div>
                   </div>
 
@@ -346,7 +455,7 @@ export function BookingSection() {
                       {contact.bookingSystemNote}
                     </p>
 
-                    <motion.button
+                    <m.button
                       type="submit"
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.98 }}
@@ -355,9 +464,9 @@ export function BookingSection() {
                     >
                       <span>Send Appointment Enquiry</span>
                       <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                    </motion.button>
+                    </m.button>
                   </div>
-                </motion.form>
+                </m.form>
               )}
             </AnimatePresence>
           </div>

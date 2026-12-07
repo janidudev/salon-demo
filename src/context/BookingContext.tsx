@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { MotionConfig } from "framer-motion";
+import { domAnimation, LazyMotion } from "framer-motion";
 import Lenis from "lenis";
 import { getGsap } from "@/lib/gsap";
 
@@ -43,19 +43,25 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(safetyTimer);
   }, []);
 
+  // Desktop-only Lenis smooth scroll initialized cleanly after preloader reveal
   useEffect(() => {
+    if (!preloaderDone) return;
+
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
+    const isFinePointer = window.matchMedia(
+      "(pointer: fine) and (hover: hover)"
+    ).matches;
 
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion || !isFinePointer) {
       return;
     }
 
     const { gsap, ScrollTrigger } = getGsap();
 
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.1,
       smoothWheel: true,
     });
 
@@ -80,7 +86,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [preloaderDone]);
 
   const lockScroll = useCallback(() => {
     lockCountRef.current += 1;
@@ -104,17 +110,48 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     if (!href) return;
 
     if (href.startsWith("#")) {
-      const targetEl = document.querySelector(href);
-      if (targetEl instanceof HTMLElement) {
+      window.dispatchEvent(
+        new CustomEvent<string>("salon:activate-section", { detail: "*" })
+      );
+
+      const performScroll = () => {
+        const targetEl = document.querySelector(href);
+        if (!(targetEl instanceof HTMLElement)) return;
+
         if (lenisRef.current) {
           lenisRef.current.scrollTo(targetEl, {
             offset: -80,
-            duration: 1.05,
+            duration: 0.95,
+            onComplete: () => {
+              const finalEl = document.querySelector(href);
+              if (finalEl instanceof HTMLElement && lenisRef.current) {
+                const delta = finalEl.getBoundingClientRect().top - 80;
+                if (Math.abs(delta) > 24) {
+                  lenisRef.current.scrollTo(finalEl, {
+                    offset: -80,
+                    duration: 0.35,
+                  });
+                }
+              }
+            },
           });
         } else {
           targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          window.setTimeout(() => {
+            const finalEl = document.querySelector(href);
+            if (finalEl instanceof HTMLElement) {
+              const delta = finalEl.getBoundingClientRect().top;
+              if (Math.abs(delta) > 40) {
+                finalEl.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }
+          }, 350);
         }
-      }
+      };
+
+      window.setTimeout(() => {
+        window.requestAnimationFrame(performScroll);
+      }, 90);
       return;
     }
 
@@ -132,22 +169,22 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <MotionConfig reducedMotion="user">
-      <BookingContext.Provider
-        value={{
-          selectedService,
-          setSelectedService,
-          selectServiceAndScroll,
-          scrollToHref,
-          lockScroll,
-          unlockScroll,
-          preloaderDone,
-          markPreloaderDone,
-        }}
-      >
+    <BookingContext.Provider
+      value={{
+        selectedService,
+        setSelectedService,
+        selectServiceAndScroll,
+        scrollToHref,
+        lockScroll,
+        unlockScroll,
+        preloaderDone,
+        markPreloaderDone,
+      }}
+    >
+      <LazyMotion features={domAnimation} strict>
         {children}
-      </BookingContext.Provider>
-    </MotionConfig>
+      </LazyMotion>
+    </BookingContext.Provider>
   );
 }
 

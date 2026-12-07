@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import Image from "next/image";
+import { AnimatePresence, m } from "framer-motion";
 import { Minus, Plus } from "lucide-react";
 import { clientConfig } from "@/lib/config";
 
@@ -35,12 +36,13 @@ export function FaqSection() {
                 {faqs.intro}
               </p>
 
-              <div className="mt-8 aspect-[4/5] w-full max-w-[360px] overflow-hidden rounded-[22px] bg-[var(--bg-primary)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.14)]">
-                <img
+              <div className="relative mt-8 aspect-[4/5] w-full max-w-[360px] overflow-hidden rounded-[22px] bg-[var(--bg-primary)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.14)]">
+                <Image
                   src={faqs.imagePath}
                   alt={faqs.headline}
-                  loading="lazy"
-                  className="h-full w-full object-cover object-center"
+                  fill
+                  sizes="(max-width: 1024px) 90vw, 360px"
+                  className="object-cover object-center"
                 />
               </div>
             </div>
@@ -89,7 +91,7 @@ export function FaqSection() {
 
                     <AnimatePresence initial={false}>
                       {isOpen ? (
-                        <motion.div
+                        <m.div
                           key={panelId}
                           id={panelId}
                           initial={{ height: 0, opacity: 0 }}
@@ -103,7 +105,7 @@ export function FaqSection() {
                               {faq.answer}
                             </p>
                           </div>
-                        </motion.div>
+                        </m.div>
                       ) : null}
                     </AnimatePresence>
                   </div>

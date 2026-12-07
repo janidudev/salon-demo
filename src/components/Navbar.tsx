@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ArrowRight, ChevronDown, Menu } from "lucide-react";
 import { useBooking } from "@/context/BookingContext";
 import { clientConfig } from "@/lib/config";
@@ -152,7 +152,7 @@ export function Navbar() {
 
             {/* Right: Refined Luxury Pill CTA + Mobile Menu Toggle */}
             <div className="flex items-center gap-3">
-              <motion.a
+              <m.a
                 href={clientConfig.cta.primaryHref}
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.98 }}
@@ -165,7 +165,7 @@ export function Navbar() {
                 className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[var(--bg-contrast)] px-5 py-2.5 text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-on-contrast)] transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 <span>{clientConfig.cta.primaryLabel}</span>
-              </motion.a>
+              </m.a>
 
               <button
                 type="button"
@@ -183,7 +183,7 @@ export function Navbar() {
         {/* Full-Width Desktop Services Dropdown */}
         <AnimatePresence>
           {servicesOpen ? (
-            <motion.div
+            <m.div
               key="services-dropdown"
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -215,7 +215,7 @@ export function Navbar() {
 
                   <div className="grid grid-cols-3 gap-3.5">
                     {clientConfig.services.map((service) => (
-                      <motion.button
+                      <m.button
                         key={service.id}
                         type="button"
                         whileHover={{ y: -2 }}
@@ -247,12 +247,12 @@ export function Navbar() {
                             {service.summary}
                           </p>
                         </div>
-                      </motion.button>
+                      </m.button>
                     ))}
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </m.div>
           ) : null}
         </AnimatePresence>
       </header>

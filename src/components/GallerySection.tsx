@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import Image from "next/image";
+import { AnimatePresence, m } from "framer-motion";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { BeforeAfterCompare } from "@/components/BeforeAfterCompare";
 import { useBooking } from "@/context/BookingContext";
@@ -117,7 +118,7 @@ export function GallerySection() {
                   }`}
                 >
                   {isSelected ? (
-                    <motion.span
+                    <m.span
                       layoutId="gallery-active-filter"
                       transition={{ duration: 0.32, ease: EDITORIAL_EASE }}
                       className="absolute inset-0 z-0 rounded-full bg-[var(--bg-contrast)]"
@@ -140,13 +141,13 @@ export function GallerySection() {
         </div>
 
         {/* Staggered 3-Column Lookbook Collage with Framer layout transitions */}
-        <motion.div
+        <m.div
           layout
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-9 lg:pb-10"
         >
           <AnimatePresence mode="popLayout">
             {filteredItems.map((item, idx) => (
-              <motion.article
+              <m.article
                 key={`${item.title}-${item.imagePath}`}
                 layout
                 initial={{ opacity: 0, scale: 0.96 }}
@@ -159,15 +160,15 @@ export function GallerySection() {
                   <button
                     type="button"
                     onClick={() => setLightboxIndex(idx)}
-                    aria-label={`Inspect ${item.title}`}
                     className="block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
                   >
                     <div className="relative aspect-[3/4] overflow-hidden rounded-[20px] bg-[var(--bg-surface)] shadow-[0_18px_45px_-20px_rgba(29,24,21,0.14)]">
-                      <img
+                      <Image
                         src={item.imagePath}
                         alt={item.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+                        fill
+                        sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 420px"
+                        className="object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     </div>
 
@@ -186,10 +187,10 @@ export function GallerySection() {
                     </div>
                   </button>
                 </div>
-              </motion.article>
+              </m.article>
             ))}
           </AnimatePresence>
-        </motion.div>
+        </m.div>
       </div>
       </section>
 
@@ -198,7 +199,7 @@ export function GallerySection() {
         ? createPortal(
             <AnimatePresence>
               {activeLightboxItem && lightboxIndex !== null ? (
-          <motion.div
+          <m.div
             key="gallery-lightbox"
             role="dialog"
             aria-modal="true"
@@ -214,7 +215,7 @@ export function GallerySection() {
                 "color-mix(in srgb, var(--bg-contrast) 88%, transparent)",
             }}
           >
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -247,16 +248,23 @@ export function GallerySection() {
               {/* Image Display */}
               <div className="flex-1 overflow-hidden bg-black/20 flex items-center justify-center p-4 sm:p-6">
                 <AnimatePresence mode="wait">
-                  <motion.img
+                  <m.div
                     key={activeLightboxItem.imagePath}
-                    src={activeLightboxItem.imagePath}
-                    alt={activeLightboxItem.title}
                     initial={{ opacity: 0, scale: 0.985 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.985 }}
                     transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
-                    className="max-h-[64dvh] w-auto rounded-[16px] object-contain"
-                  />
+                    className="flex items-center justify-center"
+                  >
+                    <Image
+                      src={activeLightboxItem.imagePath}
+                      alt={activeLightboxItem.title}
+                      width={1000}
+                      height={1333}
+                      sizes="90vw"
+                      className="max-h-[64dvh] w-auto rounded-[16px] object-contain"
+                    />
+                  </m.div>
                 </AnimatePresence>
               </div>
 
@@ -301,8 +309,8 @@ export function GallerySection() {
                   </div>
                 ) : null}
               </div>
-              </motion.div>
-            </motion.div>
+              </m.div>
+            </m.div>
           ) : null}
         </AnimatePresence>,
             document.body

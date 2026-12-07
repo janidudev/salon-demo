@@ -57,6 +57,13 @@ export interface HeroPillar {
   note: string;
 }
 
+export interface HeroFrameSequence {
+  desktopBasePath: string;
+  mobileBasePath: string;
+  frameCount: number;
+  extension: string;
+}
+
 export interface HeroConfig {
   eyebrow: string;
   headline: string;
@@ -67,6 +74,7 @@ export interface HeroConfig {
   mobileVideoPath?: string;
   posterPath: string;
   mobilePosterPath?: string;
+  frameSequence?: HeroFrameSequence;
   mediaCaption?: string;
   scrollCueLabel?: string;
   servicePills: HeroServicePill[];

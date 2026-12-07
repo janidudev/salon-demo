@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ArrowRight, ArrowUpRight, X } from "lucide-react";
 import { InstagramIcon } from "@/components/Icons";
 import { PreviewWordmark } from "@/components/PreviewWordmark";
@@ -53,7 +53,7 @@ export function Footer() {
               </h2>
             </div>
 
-            <motion.a
+            <m.a
               href={cta.primaryHref}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.98 }}
@@ -66,7 +66,7 @@ export function Footer() {
             >
               <span>{footer.ctaLabel}</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-            </motion.a>
+            </m.a>
           </div>
 
           {/* 4-Column Airy Directory */}
@@ -133,7 +133,7 @@ export function Footer() {
                       }
                       className="text-left text-[15px] leading-[1.65] font-normal text-[var(--text-on-contrast)]/85 transition-colors hover:text-[var(--accent)]"
                     >
-                      <span className="mr-2 font-medium tracking-[-0.03em] text-[var(--accent)]">
+                      <span className="mr-2 font-medium tracking-[-0.03em] text-[#C8A17B]">
                         {service.id}
                       </span>
                       {service.title}
@@ -189,7 +189,7 @@ export function Footer() {
       {/* Z-50 Consultation & Privacy Policy Modal with AnimatePresence */}
       <AnimatePresence>
         {policyOpen ? (
-          <motion.div
+          <m.div
             key="policy-modal-backdrop"
             role="dialog"
             aria-modal="true"
@@ -205,7 +205,7 @@ export function Footer() {
                 "color-mix(in srgb, var(--bg-contrast) 85%, transparent)",
             }}
           >
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -263,17 +263,17 @@ export function Footer() {
               </div>
 
               <div className="mt-7 flex justify-end pt-3">
-                <motion.button
+                <m.button
                   type="button"
                   whileTap={{ scale: 0.98 }}
                   onClick={() => setPolicyOpen(false)}
                   className="rounded-full bg-[var(--bg-contrast)] px-6 py-2.5 text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-on-contrast)] transition-colors hover:bg-[var(--accent)]"
                 >
                   Close
-                </motion.button>
+                </m.button>
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         ) : null}
       </AnimatePresence>
     </>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import Image from "next/image";
+import { AnimatePresence, m } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useBooking } from "@/context/BookingContext";
 import { clientConfig } from "@/lib/config";
@@ -41,9 +42,16 @@ export function ExtensionsSection() {
                 start: "top bottom",
                 end: "bottom top",
                 scrub: 0.7,
+                onToggle: ({ isActive }) => {
+                  detail.style.willChange = isActive ? "transform" : "auto";
+                },
               },
             }
           );
+
+          return () => {
+            detail.style.willChange = "auto";
+          };
         }
       );
     }, sectionRef);
@@ -109,7 +117,7 @@ export function ExtensionsSection() {
                     }`}
                   >
                     {isActive ? (
-                      <motion.span
+                      <m.span
                         layoutId="extensions-active-pill"
                         transition={{ duration: 0.34, ease: EDITORIAL_EASE }}
                         className="absolute inset-0 z-0 rounded-full bg-[var(--bg-contrast)]"
@@ -136,7 +144,7 @@ export function ExtensionsSection() {
             {/* Active Technique Detail Card with AnimatePresence crossfade */}
             <AnimatePresence mode="wait">
               {activeTech ? (
-                <motion.div
+                <m.div
                   key={activeTech.id}
                   role="tabpanel"
                   id={`ext-panel-${activeTech.id}`}
@@ -153,12 +161,12 @@ export function ExtensionsSection() {
                   <p className="mt-3 type-body text-[var(--text-muted)]">
                     {activeTech.description}
                   </p>
-                </motion.div>
+                </m.div>
               ) : null}
             </AnimatePresence>
 
             <div className="mt-8">
-              <motion.button
+              <m.button
                 type="button"
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.98 }}
@@ -170,32 +178,34 @@ export function ExtensionsSection() {
               >
                 <span>{extensions.ctaLabel}</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-              </motion.button>
+              </m.button>
             </div>
           </div>
 
           {/* Right Layered Portrait Pair */}
           <div className="lg:col-span-6 flex items-center justify-center">
             <div className="relative w-full max-w-[460px] pb-8 pl-4 sm:pl-10">
-              <div className="aspect-[3/4] w-full overflow-hidden rounded-[22px] bg-[var(--bg-surface)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.14)]">
-                <img
+              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[22px] bg-[var(--bg-surface)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.14)]">
+                <Image
                   src={extensions.primaryImagePath}
                   alt={extensions.headline}
-                  loading="lazy"
-                  className="h-full w-full object-cover object-center"
+                  fill
+                  sizes="(max-width: 1024px) 92vw, 460px"
+                  className="object-cover object-center"
                 />
               </div>
 
               <div
                 ref={detailImgRef}
-                className="absolute bottom-0 left-0 w-36 sm:w-44 lg:w-48 aspect-square overflow-hidden rounded-[18px] bg-[var(--bg-surface)] shadow-[0_18px_40px_-14px_rgba(29,24,21,0.18)] ring-4 ring-[var(--bg-primary)] will-change-transform"
+                className="absolute bottom-0 left-0 w-36 sm:w-44 lg:w-48 aspect-square overflow-hidden rounded-[18px] bg-[var(--bg-surface)] shadow-[0_18px_40px_-14px_rgba(29,24,21,0.18)] ring-4 ring-[var(--bg-primary)]"
               >
-                <img
+                <Image
                   src={extensions.detailImagePath}
                   alt=""
                   aria-hidden="true"
-                  loading="lazy"
-                  className="h-full w-full object-cover object-center"
+                  fill
+                  sizes="(max-width: 640px) 144px, 192px"
+                  className="object-cover object-center"
                 />
               </div>
             </div>

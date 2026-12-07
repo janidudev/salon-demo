@@ -162,6 +162,9 @@ export function PreviewPreloader() {
     };
 
     const finishImmediately = () => {
+      overlay.style.willChange = "auto";
+      svg.style.willChange = "auto";
+      orbitGroup.style.willChange = "auto";
       releaseScrollOnce();
       markPreloaderDone();
       setDismissed(true);
@@ -263,6 +266,12 @@ export function PreviewPreloader() {
             rotation: 720,
             duration: 0.8,
             ease: "power3.out",
+            onStart: () => {
+              orbitGroup.style.willChange = "transform";
+            },
+            onComplete: () => {
+              orbitGroup.style.willChange = "auto";
+            },
           },
           0.15
         );
@@ -318,6 +327,12 @@ export function PreviewPreloader() {
             y: -8,
             duration: 0.18,
             ease: "power2.in",
+            onStart: () => {
+              svg.style.willChange = "transform, opacity";
+            },
+            onComplete: () => {
+              svg.style.willChange = "auto";
+            },
           },
           1.7
         );
@@ -329,9 +344,13 @@ export function PreviewPreloader() {
             duration: 0.28,
             ease: "power3.inOut",
             onStart: () => {
+              overlay.style.willChange = "transform";
               overlay.style.pointerEvents = "none";
               releaseScrollOnce();
               markPreloaderDone();
+            },
+            onComplete: () => {
+              overlay.style.willChange = "auto";
             },
           },
           1.72
@@ -344,6 +363,9 @@ export function PreviewPreloader() {
 
     return () => {
       window.clearTimeout(failsafeTimer);
+      overlay.style.willChange = "auto";
+      svg.style.willChange = "auto";
+      orbitGroup.style.willChange = "auto";
       ctx?.revert();
       releaseScrollOnce();
     };
@@ -359,7 +381,7 @@ export function PreviewPreloader() {
       role="status"
       aria-label="Loading preview"
       data-testid="preview-preloader"
-      className="fixed inset-0 z-[80] flex h-[100dvh] w-screen items-center justify-center overflow-hidden bg-[#F4F1E9] select-none pointer-events-auto will-change-transform"
+      className="fixed inset-0 z-[80] flex h-[100dvh] w-screen items-center justify-center overflow-hidden bg-[#F4F1E9] select-none pointer-events-auto"
     >
       <svg
         ref={svgRef}
@@ -367,7 +389,7 @@ export function PreviewPreloader() {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-label="PREVIEW"
-        className="h-auto w-[82vw] max-w-[330px] sm:w-[70vw] sm:max-w-[500px] lg:w-[56vw] lg:max-w-[640px] will-change-transform"
+        className="h-auto w-[82vw] max-w-[330px] sm:w-[70vw] sm:max-w-[500px] lg:w-[56vw] lg:max-w-[640px]"
       >
         {/* Espresso PREVIEW Lettering (#26211D) */}
         <g

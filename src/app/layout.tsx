@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
 import type { CSSProperties } from "react";
 import { BookingProvider } from "@/context/BookingContext";
-import { ChampagneCursor } from "@/components/ChampagneCursor";
+import { CursorGate } from "@/components/CursorGate";
 import { PreviewPreloader } from "@/components/PreviewPreloader";
+import { ScrollProgressRail } from "@/components/ScrollProgressRail";
 import { clientConfig } from "@/lib/config";
 import "./globals.css";
 
@@ -94,7 +95,8 @@ export default function RootLayout({
         />
         <BookingProvider>
           <PreviewPreloader />
-          <ChampagneCursor />
+          <CursorGate />
+          <ScrollProgressRail />
           {children}
         </BookingProvider>
       </body>

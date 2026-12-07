@@ -54,8 +54,14 @@
     "mediaType": "video",
     "videoPath": "/assets/client/hero-desktop.mp4",
     "mobileVideoPath": "/assets/client/hero-mobile.mp4",
-    "posterPath": "/assets/client/hero-desktop-poster.jpg",
-    "mobilePosterPath": "/assets/client/hero-mobile-poster.jpg",
+    "posterPath": "/assets/client/hero-desktop-poster.webp",
+    "mobilePosterPath": "/assets/client/hero-mobile-poster.webp",
+    "frameSequence": {
+      "desktopBasePath": "/assets/client/frames/desktop/f_",
+      "mobileBasePath": "/assets/client/frames/mobile/f_",
+      "frameCount": 120,
+      "extension": "webp"
+    },
     "mediaCaption": "Movement · Gloss · Natural Form",
     "servicePills": [
       { "label": "Cutting & Styling", "href": "#services", "serviceTitle": "Hair Cutting & Styling" },

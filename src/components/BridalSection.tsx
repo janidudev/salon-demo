@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { motion } from "framer-motion";
+import Image from "next/image";
+import { m } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useBooking } from "@/context/BookingContext";
 import { clientConfig } from "@/lib/config";
@@ -27,9 +28,12 @@ export function BridalSection() {
       mm.add(
         "(prefers-reduced-motion: no-preference) and (min-width: 1024px)",
         () => {
-          if (leftPortraitRef.current) {
+          const leftEl = leftPortraitRef.current;
+          const rightEl = rightPortraitRef.current;
+
+          if (leftEl) {
             gsap.fromTo(
-              leftPortraitRef.current,
+              leftEl,
               { y: 24 },
               {
                 y: -26,
@@ -39,14 +43,17 @@ export function BridalSection() {
                   start: "top bottom",
                   end: "bottom top",
                   scrub: 0.7,
+                  onToggle: ({ isActive }) => {
+                    leftEl.style.willChange = isActive ? "transform" : "auto";
+                  },
                 },
               }
             );
           }
 
-          if (rightPortraitRef.current) {
+          if (rightEl) {
             gsap.fromTo(
-              rightPortraitRef.current,
+              rightEl,
               { y: -20 },
               {
                 y: 28,
@@ -56,10 +63,18 @@ export function BridalSection() {
                   start: "top bottom",
                   end: "bottom top",
                   scrub: 0.7,
+                  onToggle: ({ isActive }) => {
+                    rightEl.style.willChange = isActive ? "transform" : "auto";
+                  },
                 },
               }
             );
           }
+
+          return () => {
+            if (leftEl) leftEl.style.willChange = "auto";
+            if (rightEl) rightEl.style.willChange = "auto";
+          };
         }
       );
     }, sectionRef);
@@ -87,13 +102,14 @@ export function BridalSection() {
           <div className="lg:col-span-3 flex items-start">
             <div
               ref={leftPortraitRef}
-              className="w-full max-w-[360px] lg:max-w-none aspect-[3/4] overflow-hidden rounded-[22px] bg-[var(--bg-primary)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.14)] will-change-transform"
+              className="relative w-full max-w-[360px] lg:max-w-none aspect-[3/4] overflow-hidden rounded-[22px] bg-[var(--bg-primary)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.14)]"
             >
-              <img
+              <Image
                 src={bridal.leftImagePath}
                 alt={bridal.headline}
-                loading="lazy"
-                className="h-full w-full object-cover object-center"
+                fill
+                sizes="(max-width: 1024px) 360px, 320px"
+                className="object-cover object-center"
               />
             </div>
           </div>
@@ -114,7 +130,7 @@ export function BridalSection() {
 
             <div className="mt-8 space-y-3">
               {bridal.highlights.map((item) => (
-                <motion.div
+                <m.div
                   key={item.step}
                   whileHover={{ y: -3 }}
                   transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
@@ -131,12 +147,12 @@ export function BridalSection() {
                   <p className="sm:col-span-7 text-[15px] sm:text-[16px] leading-[1.7] font-normal text-[var(--text-muted)]">
                     {item.note}
                   </p>
-                </motion.div>
+                </m.div>
               ))}
             </div>
 
             <div className="mt-8">
-              <motion.button
+              <m.button
                 type="button"
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.98 }}
@@ -148,7 +164,7 @@ export function BridalSection() {
               >
                 <span>{bridal.ctaLabel}</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-              </motion.button>
+              </m.button>
             </div>
           </div>
 
@@ -156,13 +172,14 @@ export function BridalSection() {
           <div className="lg:col-span-3 flex items-end justify-end">
             <div
               ref={rightPortraitRef}
-              className="w-full max-w-[360px] lg:max-w-none lg:mt-24 aspect-[4/5] overflow-hidden rounded-[22px] bg-[var(--bg-primary)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.14)] will-change-transform"
+              className="relative w-full max-w-[360px] lg:max-w-none lg:mt-24 aspect-[4/5] overflow-hidden rounded-[22px] bg-[var(--bg-primary)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.14)]"
             >
-              <img
+              <Image
                 src={bridal.rightImagePath}
                 alt={bridal.headline}
-                loading="lazy"
-                className="h-full w-full object-cover object-center"
+                fill
+                sizes="(max-width: 1024px) 360px, 320px"
+                className="object-cover object-center"
               />
             </div>
           </div>

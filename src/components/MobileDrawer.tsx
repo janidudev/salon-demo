@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ArrowRight, ChevronDown, X } from "lucide-react";
 import { InstagramIcon } from "@/components/Icons";
 import { PreviewWordmark } from "@/components/PreviewWordmark";
@@ -56,7 +56,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
   return (
     <AnimatePresence>
       {isOpen ? (
-        <motion.div
+        <m.div
           key="mobile-drawer"
           role="dialog"
           aria-modal="true"
@@ -134,7 +134,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
 
                       <AnimatePresence initial={false}>
                         {servicesExpanded ? (
-                          <motion.div
+                          <m.div
                             key="mobile-services-accordion"
                             initial={{ height: 0, opacity: 0 }}
                             animate={{ height: "auto", opacity: 1 }}
@@ -169,7 +169,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                                 </li>
                               ))}
                             </ul>
-                          </motion.div>
+                          </m.div>
                         ) : null}
                       </AnimatePresence>
                     </li>
@@ -215,7 +215,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               </span>
             </div>
 
-            <motion.button
+            <m.button
               type="button"
               whileTap={{ scale: 0.98 }}
               onClick={() => handleNavClick(clientConfig.cta.primaryHref)}
@@ -223,9 +223,9 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             >
               <span>{clientConfig.cta.primaryLabel}</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-            </motion.button>
+            </m.button>
           </div>
-        </motion.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
   );

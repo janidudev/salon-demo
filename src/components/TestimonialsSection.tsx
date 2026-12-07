@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { clientConfig } from "@/lib/config";
 import { getGsap } from "@/lib/gsap";
@@ -148,7 +148,7 @@ export function TestimonialsSection() {
           /* Populated Verified Client Quote Slider with AnimatePresence */
           <div className="overflow-hidden rounded-[24px] bg-[var(--bg-surface)]/65 p-8 sm:p-12">
             <AnimatePresence mode="wait">
-              <motion.div
+              <m.div
                 key={activeReview.id || `${activeIndex}-${activeReview.author}`}
                 initial={{ opacity: 0, x: 14 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -179,7 +179,7 @@ export function TestimonialsSection() {
                     </span>
                   ) : null}
                 </div>
-              </motion.div>
+              </m.div>
             </AnimatePresence>
           </div>
         ) : null}

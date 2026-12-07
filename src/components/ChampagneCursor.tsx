@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, useMotionValue, useSpring } from "framer-motion";
+import { m, useMotionValue, useSpring } from "framer-motion";
 
-type HoverMode = "default" | "interactive" | "media";
+type HoverMode = "default" | "interactive" | "media" | "text";
 
+const TEXT_INPUT_SELECTOR = "input:not([type='hidden']):not([type='range']), textarea";
 const INTERACTIVE_SELECTOR =
-  'a, button, [role="button"], [role="tab"], input, select, textarea, label';
+  'a, button, [role="button"], [role="tab"], [role="option"], [role="listbox"], select, label, input[type="range"]';
 const MEDIA_SELECTOR = 'img, video, [data-cursor="media"]';
 
 export function ChampagneCursor() {
@@ -52,6 +53,7 @@ export function ChampagneCursor() {
 
     const resolveHoverMode = (target: EventTarget | null): HoverMode => {
       if (!(target instanceof Element)) return "default";
+      if (target.closest(TEXT_INPUT_SELECTOR)) return "text";
       if (target.closest(INTERACTIVE_SELECTOR)) return "interactive";
       if (target.closest(MEDIA_SELECTOR)) return "media";
       return "default";
@@ -111,7 +113,7 @@ export function ChampagneCursor() {
       className="pointer-events-none fixed inset-0 z-[70] overflow-hidden"
     >
       {/* Lightweight Champagne Gold Halo */}
-      <motion.div
+      <m.div
         style={{
           x: haloX,
           y: haloY,
@@ -119,7 +121,7 @@ export function ChampagneCursor() {
           translateY: "-50%",
         }}
         animate={{
-          opacity: visible ? 1 : 0,
+          opacity: visible && hoverMode !== "text" ? 1 : 0,
           scale: haloScale,
           backgroundColor:
             hoverMode === "media"
@@ -137,7 +139,7 @@ export function ChampagneCursor() {
       />
 
       {/* Instant 1:1 Champagne Gold Centre Dot */}
-      <motion.div
+      <m.div
         style={{
           x: rawX,
           y: rawY,
@@ -145,7 +147,7 @@ export function ChampagneCursor() {
           translateY: "-50%",
         }}
         animate={{
-          opacity: visible ? 1 : 0,
+          opacity: visible && hoverMode !== "text" ? 1 : 0,
           scale: dotScale,
         }}
         transition={{

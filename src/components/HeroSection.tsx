@@ -6,35 +6,18 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useBooking } from "@/context/BookingContext";
 import { clientConfig } from "@/lib/config";
 import { getGsap } from "@/lib/gsap";
 
 const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
+const MAX_CONCURRENT_FRAMES = 4;
 
-const heroContainerVariants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.07,
-      delayChildren: 0.04,
-    },
-  },
-};
-
-const heroItemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.72,
-      ease: EDITORIAL_EASE,
-    },
-  },
-};
+type DecodedFrame =
+  | { kind: "bitmap"; data: ImageBitmap; width: number; height: number }
+  | { kind: "img"; data: HTMLImageElement; width: number; height: number };
 
 function subscribeNoop() {
   return () => {};
@@ -66,6 +49,45 @@ function getIsReducedMotion(): boolean {
 
 function getServerReducedMotion(): boolean {
   return false;
+}
+
+function formatFrameUrl(
+  basePath: string,
+  indexZeroBased: number,
+  extension: string
+): string {
+  const num = String(indexZeroBased + 1).padStart(3, "0");
+  return `${basePath}${num}.${extension}`;
+}
+
+function drawCoverFrame(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  frame: DecodedFrame
+) {
+  if (canvasWidth <= 0 || canvasHeight <= 0 || frame.width <= 0 || frame.height <= 0) {
+    return;
+  }
+  const canvasRatio = canvasWidth / canvasHeight;
+  const frameRatio = frame.width / frame.height;
+
+  let drawW = canvasWidth;
+  let drawH = canvasHeight;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  if (frameRatio > canvasRatio) {
+    drawH = canvasHeight;
+    drawW = canvasHeight * frameRatio;
+    offsetX = (canvasWidth - drawW) * 0.5;
+  } else {
+    drawW = canvasWidth;
+    drawH = canvasWidth / frameRatio;
+    offsetY = (canvasHeight - drawH) * 0.5;
+  }
+
+  ctx.drawImage(frame.data, offsetX, offsetY, drawW, drawH);
 }
 
 function renderHeadlineWithAccent(headline: string, accentWord?: string) {
@@ -105,171 +127,450 @@ export function HeroSection() {
   );
 
   const scrollTrackRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const copyOverlayRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
   const pillarsGridRef = useRef<HTMLDivElement>(null);
 
-  const lastProgressRef = useRef(0);
-  const targetTimeRef = useRef(0);
-  const smoothedTimeRef = useRef(0);
+  const [heroInView, setHeroInView] = useState(true);
+  const [cueActive, setCueActive] = useState(true);
 
-  const [videoFailed, setVideoFailed] = useState(false);
+  // Cached scroll geometry (updated only on ResizeObserver/resize — zero reflow inside scroll/rAF)
+  const trackTopRef = useRef(0);
+  const scrollableRef = useRef(1);
+  const lastProgressRef = useRef(0);
+  const targetFrameRef = useRef(0);
+  const smoothedFrameRef = useRef(0);
+  const lastDrawnFrameRef = useRef(-1);
+  const forceRedrawRef = useRef(false);
 
   const { hero, cta } = clientConfig;
-  const activeVideoSrc = isClient
-    ? isMobile
-      ? hero.mobileVideoPath || hero.videoPath
-      : hero.videoPath
-    : undefined;
-  const activePosterSrc =
-    isClient && isMobile && hero.mobilePosterPath
-      ? hero.mobilePosterPath
-      : hero.posterPath;
-  const showVideo =
+  const sequence = hero.frameSequence;
+  const frameCount = sequence?.frameCount ?? 0;
+  const activeBasePath =
+    isClient && sequence
+      ? isMobile
+        ? sequence.mobileBasePath
+        : sequence.desktopBasePath
+      : undefined;
+  const frameExtension = sequence?.extension || "webp";
+  const canScrubCanvas =
+    isClient &&
     hero.mediaType === "video" &&
-    Boolean(activeVideoSrc) &&
-    !videoFailed &&
+    Boolean(activeBasePath) &&
+    frameCount > 1 &&
     !reducedMotion;
 
-  // Initialize first frame immediately & preserve progress across desktop/mobile swaps
+  // Observe whether Hero track is near viewport so off-screen animation loops pause completely
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !activeVideoSrc || !showVideo) return;
+    const track = scrollTrackRef.current;
+    if (!track || typeof IntersectionObserver === "undefined") return;
 
-    const handleLoadedMetadata = () => {
-      video.pause();
-      const duration = video.duration;
-      if (Number.isFinite(duration) && duration > 0) {
-        const clampedMax = Math.max(0, duration - 0.016);
-        const initialTime = Math.min(
-          clampedMax,
-          Math.max(0.001, lastProgressRef.current * duration)
-        );
-        targetTimeRef.current = initialTime;
-        smoothedTimeRef.current = initialTime;
-        try {
-          video.currentTime = initialTime;
-        } catch {
-          // Ignore seek before buffer ready
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setHeroInView(entry.isIntersecting);
         }
-      }
-    };
+      },
+      { rootMargin: "150px 0px" }
+    );
 
-    video.addEventListener("loadedmetadata", handleLoadedMetadata);
-    video.addEventListener("loadeddata", handleLoadedMetadata);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, []);
 
-    if (video.readyState >= 1) {
-      handleLoadedMetadata();
+  // Progressive Priority WebP Frame Loader + LRU Memory Cache + On-Demand Canvas Scrub Engine
+  useEffect(() => {
+    if (!canScrubCanvas || !activeBasePath || !preloaderDone) {
+      return;
     }
 
-    return () => {
-      video.removeEventListener("loadedmetadata", handleLoadedMetadata);
-      video.removeEventListener("loadeddata", handleLoadedMetadata);
-    };
-  }, [activeVideoSrc, showVideo]);
+    const canvas = canvasRef.current;
+    const container = scrollTrackRef.current;
+    if (!canvas || !container) return;
 
-  // Smooth rAF lerp scroll-scrubbing loop (forward + reverse) & UI fade choreography
-  useEffect(() => {
-    if (reducedMotion) return;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return;
+
+    let disposed = false;
+    const maxCacheSize = isMobile ? 72 : frameCount;
+    const cache = new Map<number, DecodedFrame>();
+    const inFlight = new Set<number>();
+    const failed = new Set<number>();
+    const abortControllers = new Map<number, AbortController>();
 
     let rafId = 0;
+    let activeFetches = 0;
+    let canvasW = 0;
+    let canvasH = 0;
 
-    const tick = () => {
-      const container = scrollTrackRef.current;
-      const video = videoRef.current;
+    const measureTrackAndResizeCanvas = () => {
+      const rect = container.getBoundingClientRect();
+      trackTopRef.current = rect.top + window.scrollY;
+      scrollableRef.current = Math.max(
+        1,
+        container.offsetHeight - window.innerHeight
+      );
 
-      if (container) {
-        const rect = container.getBoundingClientRect();
-        const scrollable = container.offsetHeight - window.innerHeight;
-        const progress =
-          scrollable > 0
-            ? Math.min(1, Math.max(0, -rect.top / scrollable))
-            : 0;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextW = Math.round(window.innerWidth * dpr);
+      const nextH = Math.round(window.innerHeight * dpr);
 
-        lastProgressRef.current = progress;
+      if (nextW > 0 && nextH > 0 && (nextW !== canvasW || nextH !== canvasH)) {
+        canvasW = nextW;
+        canvasH = nextH;
+        canvas.width = nextW;
+        canvas.height = nextH;
+        forceRedrawRef.current = true;
+      }
+    };
 
-        // Subtle progress bar at bottom edge of sticky viewport
-        if (progressBarRef.current) {
-          progressBarRef.current.style.transform = `scaleX(${progress})`;
+    const evictIfNeeded = (anchorIndex: number) => {
+      if (cache.size <= maxCacheSize) return;
+      let furthestKey = -1;
+      let maxDist = -1;
+
+      for (const key of cache.keys()) {
+        if (key === 0) continue; // Keep Frame 0 pinned as instant fallback
+        const dist = Math.abs(key - anchorIndex);
+        if (dist > maxDist) {
+          maxDist = dist;
+          furthestKey = key;
         }
+      }
 
-        // Smoothly fade hero copy between 6% and 42% scroll so full-bleed hair movement shines
-        const copyFade = Math.min(1, Math.max(0, (progress - 0.05) / 0.36));
-        if (copyOverlayRef.current) {
-          const opacity = 1 - copyFade;
-          copyOverlayRef.current.style.opacity = String(opacity);
-          copyOverlayRef.current.style.transform = `translate3d(0, ${
-            -copyFade * 36
-          }px, 0)`;
-          copyOverlayRef.current.style.pointerEvents =
-            opacity < 0.08 ? "none" : "auto";
+      if (furthestKey !== -1) {
+        const evicted = cache.get(furthestKey);
+        if (evicted && evicted.kind === "bitmap") {
+          evicted.data.close();
         }
+        cache.delete(furthestKey);
+      }
+    };
 
-        if (scrimRef.current) {
-          scrimRef.current.style.opacity = String(1 - copyFade * 0.72);
+    const findNearestCachedFrame = (desired: number): DecodedFrame | null => {
+      const exact = cache.get(desired);
+      if (exact) return exact;
+
+      for (let offset = 1; offset < frameCount; offset += 1) {
+        const forward = desired + offset;
+        if (forward < frameCount) {
+          const hit = cache.get(forward);
+          if (hit) return hit;
         }
-
-        if (scrollCueRef.current) {
-          const cueFade = Math.min(1, progress / 0.16);
-          scrollCueRef.current.style.opacity = String(1 - cueFade);
+        const backward = desired - offset;
+        if (backward >= 0) {
+          const hit = cache.get(backward);
+          if (hit) return hit;
         }
+      }
+      return null;
+    };
 
-        // Scrub full video duration smoothly with rAF lerp
-        if (
-          video &&
-          showVideo &&
-          Number.isFinite(video.duration) &&
-          video.duration > 0
-        ) {
-          const maxSeekable = Math.max(0, video.duration - 0.016);
-          const nextTarget = Math.min(maxSeekable, progress * video.duration);
-          targetTimeRef.current = nextTarget;
+    const renderFrame = (desiredIndex: number) => {
+      const clamped = Math.min(frameCount - 1, Math.max(0, desiredIndex));
+      if (!forceRedrawRef.current && clamped === lastDrawnFrameRef.current) {
+        return;
+      }
 
-          const diff = targetTimeRef.current - smoothedTimeRef.current;
-          if (Math.abs(diff) < 0.002) {
-            smoothedTimeRef.current = targetTimeRef.current;
-          } else {
-            smoothedTimeRef.current += diff * 0.14;
+      const frame = findNearestCachedFrame(clamped);
+      if (!frame) return;
+
+      drawCoverFrame(ctx, canvas.width, canvas.height, frame);
+      lastDrawnFrameRef.current = clamped;
+      forceRedrawRef.current = false;
+    };
+
+    const loadFrame = async (index: number) => {
+      if (
+        disposed ||
+        cache.has(index) ||
+        inFlight.has(index) ||
+        failed.has(index)
+      ) {
+        return;
+      }
+
+      inFlight.add(index);
+      activeFetches += 1;
+      const controller = new AbortController();
+      abortControllers.set(index, controller);
+
+      const url = formatFrameUrl(activeBasePath, index, frameExtension);
+
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        if (disposed) return;
+
+        let decoded: DecodedFrame;
+        if (typeof createImageBitmap === "function") {
+          const bitmap = await createImageBitmap(blob);
+          if (disposed) {
+            bitmap.close();
+            return;
           }
+          decoded = {
+            kind: "bitmap",
+            data: bitmap,
+            width: bitmap.width,
+            height: bitmap.height,
+          };
+        } else {
+          const objUrl = URL.createObjectURL(blob);
+          const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const el = new window.Image();
+            el.onload = () => {
+              URL.revokeObjectURL(objUrl);
+              resolve(el);
+            };
+            el.onerror = () => {
+              URL.revokeObjectURL(objUrl);
+              reject(new Error("Image decode error"));
+            };
+            el.src = objUrl;
+          });
+          if (disposed) return;
+          decoded = {
+            kind: "img",
+            data: img,
+            width: img.naturalWidth,
+            height: img.naturalHeight,
+          };
+        }
 
+        const anchor = Math.round(targetFrameRef.current);
+        cache.set(index, decoded);
+        evictIfNeeded(anchor);
+
+        // Immediately paint if this newly decoded frame matches or improves the current target
+        const currentDesired = Math.round(smoothedFrameRef.current);
+        if (
+          index === currentDesired ||
+          lastDrawnFrameRef.current === -1 ||
+          Math.abs(index - currentDesired) <
+            Math.abs(lastDrawnFrameRef.current - currentDesired)
+        ) {
+          forceRedrawRef.current = true;
+          renderFrame(currentDesired);
+        }
+      } catch {
+        if (!disposed && !controller.signal.aborted) {
+          failed.add(index);
+        }
+      } finally {
+        inFlight.delete(index);
+        abortControllers.delete(index);
+        activeFetches = Math.max(0, activeFetches - 1);
+        if (!disposed) {
+          pumpQueue();
+        }
+      }
+    };
+
+    const pickNextPriorityFrame = (): number | null => {
+      const center = Math.min(
+        frameCount - 1,
+        Math.max(0, Math.round(targetFrameRef.current))
+      );
+      const maxRadius = isMobile ? 48 : frameCount;
+
+      if (!cache.has(0) && !inFlight.has(0) && !failed.has(0)) {
+        return 0;
+      }
+
+      for (let offset = 0; offset < maxRadius; offset += 1) {
+        const fwd = center + offset;
+        if (
+          fwd < frameCount &&
+          !cache.has(fwd) &&
+          !inFlight.has(fwd) &&
+          !failed.has(fwd)
+        ) {
+          return fwd;
+        }
+        if (offset > 0) {
+          const bwd = center - offset;
           if (
-            video.readyState >= 2 &&
-            !video.seeking &&
-            Math.abs(video.currentTime - smoothedTimeRef.current) > 0.018
+            bwd >= 0 &&
+            !cache.has(bwd) &&
+            !inFlight.has(bwd) &&
+            !failed.has(bwd)
           ) {
-            try {
-              video.currentTime = smoothedTimeRef.current;
-            } catch {
-              // Ignore transient seek guard errors
-            }
+            return bwd;
           }
         }
       }
 
-      rafId = window.requestAnimationFrame(tick);
+      // On desktop, top up remaining frames once nearby radius is cached
+      if (!isMobile) {
+        for (let i = 0; i < frameCount; i += 1) {
+          if (!cache.has(i) && !inFlight.has(i) && !failed.has(i)) {
+            return i;
+          }
+        }
+      }
+
+      return null;
     };
 
-    rafId = window.requestAnimationFrame(tick);
+    const pumpQueue = () => {
+      if (disposed) return;
+      while (activeFetches < MAX_CONCURRENT_FRAMES) {
+        const nextIdx = pickNextPriorityFrame();
+        if (nextIdx === null) break;
+        void loadFrame(nextIdx);
+      }
+    };
+
+    const applyVisualTransforms = (progress: number) => {
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress})`;
+      }
+
+      const copyFade = Math.min(1, Math.max(0, (progress - 0.05) / 0.36));
+      if (copyOverlayRef.current) {
+        const opacity = 1 - copyFade;
+        copyOverlayRef.current.style.opacity = String(opacity);
+        copyOverlayRef.current.style.transform = `translate3d(0, ${
+          -copyFade * 32
+        }px, 0)`;
+        copyOverlayRef.current.style.pointerEvents =
+          opacity < 0.08 ? "none" : "auto";
+      }
+
+      if (scrimRef.current) {
+        scrimRef.current.style.opacity = String(1 - copyFade * 0.72);
+      }
+
+      if (scrollCueRef.current) {
+        const cueFade = Math.min(1, progress / 0.16);
+        scrollCueRef.current.style.opacity = String(1 - cueFade);
+      }
+
+      const shouldCuePulse = progress < 0.16;
+      setCueActive((prev) => (prev === shouldCuePulse ? prev : shouldCuePulse));
+    };
+
+    const stepLoop = () => {
+      if (disposed) return;
+
+      const diff = targetFrameRef.current - smoothedFrameRef.current;
+      if (Math.abs(diff) <= 0.04) {
+        smoothedFrameRef.current = targetFrameRef.current;
+        renderFrame(Math.round(smoothedFrameRef.current));
+        rafId = 0;
+        return; // Auto-stop rAF loop cleanly once settled
+      }
+
+      smoothedFrameRef.current += diff * 0.22;
+      renderFrame(Math.round(smoothedFrameRef.current));
+      rafId = window.requestAnimationFrame(stepLoop);
+    };
+
+    const scheduleFrameStep = () => {
+      if (disposed || !heroInView) return;
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(stepLoop);
+      }
+    };
+
+    const syncFromScroll = () => {
+      if (disposed) return;
+      const progress = Math.min(
+        1,
+        Math.max(
+          0,
+          (window.scrollY - trackTopRef.current) / scrollableRef.current
+        )
+      );
+      lastProgressRef.current = progress;
+      targetFrameRef.current = progress * (frameCount - 1);
+
+      applyVisualTransforms(progress);
+      pumpQueue();
+      scheduleFrameStep();
+    };
 
     const handleResize = () => {
-      const container = scrollTrackRef.current;
-      if (!container) return;
-      const rect = container.getBoundingClientRect();
-      const scrollable = container.offsetHeight - window.innerHeight;
-      lastProgressRef.current =
-        scrollable > 0 ? Math.min(1, Math.max(0, -rect.top / scrollable)) : 0;
+      measureTrackAndResizeCanvas();
+      syncFromScroll();
     };
 
-    window.addEventListener("resize", handleResize);
+    measureTrackAndResizeCanvas();
+    const initialProgress = Math.min(
+      1,
+      Math.max(
+        0,
+        (window.scrollY - trackTopRef.current) / scrollableRef.current
+      )
+    );
+    lastProgressRef.current = initialProgress;
+    targetFrameRef.current = initialProgress * (frameCount - 1);
+    smoothedFrameRef.current = targetFrameRef.current;
+    applyVisualTransforms(initialProgress);
+
+    // Begin progressive frame loading only after idle/brief defer so critical LCP & hydration finish first
+    let idleHandle: number | null = null;
+    let timeoutHandle: number | null = null;
+
+    const beginLoading = () => {
+      if (disposed) return;
+      pumpQueue();
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      idleHandle = window.requestIdleCallback(beginLoading, { timeout: 250 });
+    } else {
+      timeoutHandle = window.setTimeout(beginLoading, 60);
+    }
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(handleResize)
+        : null;
+    resizeObserver?.observe(container);
+
+    window.addEventListener("scroll", syncFromScroll, { passive: true });
+    window.addEventListener("resize", handleResize, { passive: true });
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      disposed = true;
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      if (idleHandle !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle !== null) window.clearTimeout(timeoutHandle);
+      resizeObserver?.disconnect();
+      window.removeEventListener("scroll", syncFromScroll);
       window.removeEventListener("resize", handleResize);
+
+      for (const controller of abortControllers.values()) {
+        controller.abort();
+      }
+      abortControllers.clear();
+
+      for (const entry of cache.values()) {
+        if (entry.kind === "bitmap") {
+          entry.data.close();
+        }
+      }
+      cache.clear();
+      lastDrawnFrameRef.current = -1;
     };
-  }, [reducedMotion, showVideo]);
+  }, [
+    activeBasePath,
+    canScrubCanvas,
+    frameCount,
+    frameExtension,
+    heroInView,
+    isMobile,
+    preloaderDone,
+  ]);
 
   // GSAP ScrollTrigger staggered reveal for bottom craft pillars
   useEffect(() => {
@@ -295,7 +596,7 @@ export function HeroSection() {
               clearProps: "transform",
               scrollTrigger: {
                 trigger: grid,
-                start: "top 90%",
+                start: "top 92%",
                 once: true,
               },
             }
@@ -310,14 +611,9 @@ export function HeroSection() {
     };
   }, []);
 
-  const entranceState = preloaderDone ? "visible" : "hidden";
-
   return (
-    <section
-      id="hero"
-      className="relative z-10 bg-[var(--bg-primary)]"
-    >
-      {/* Tall Scroll Track Containing Full-Bleed Sticky Video Stage */}
+    <section id="hero" className="relative z-10 bg-[var(--bg-primary)]">
+      {/* Tall Scroll Track Containing Full-Bleed Sticky Canvas Stage */}
       <div
         ref={scrollTrackRef}
         className={`relative w-full ${
@@ -327,7 +623,7 @@ export function HeroSection() {
         }`}
       >
         <div className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[var(--bg-surface)]">
-          {/* Layer 0: Seamless First-Frame Poster Behind Video (zero flash on load/resize) */}
+          {/* Layer 0: Prioritised Responsive First-Frame Poster (instant paint, zero blank canvas) */}
           <picture className="pointer-events-none absolute inset-0 z-0 block h-full w-full">
             {hero.mobilePosterPath ? (
               <source
@@ -345,19 +641,12 @@ export function HeroSection() {
             />
           </picture>
 
-          {/* Layer 1: Scroll-Scrubbed Full-Bleed All-Intra Video */}
-          {showVideo ? (
-            <video
-              ref={videoRef}
-              key={activeVideoSrc}
-              src={activeVideoSrc}
-              poster={activePosterSrc}
-              muted
-              playsInline
-              preload="auto"
-              onError={() => setVideoFailed(true)}
-              aria-label={hero.mediaCaption || hero.headline}
-              className="relative z-[1] h-full w-full object-cover object-center"
+          {/* Layer 1: GPU-Friendly Priority-Cached WebP Scroll Canvas */}
+          {canScrubCanvas ? (
+            <canvas
+              ref={canvasRef}
+              aria-hidden="true"
+              className="pointer-events-none relative z-[1] block h-full w-full"
             />
           ) : null}
 
@@ -367,7 +656,6 @@ export function HeroSection() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-[2]"
           >
-            {/* Desktop left-to-right editorial fade */}
             <div
               className="hidden md:block h-full w-full"
               style={{
@@ -375,7 +663,6 @@ export function HeroSection() {
                   "linear-gradient(90deg, rgba(246, 242, 236, 0.93) 0%, rgba(246, 242, 236, 0.80) 34%, rgba(246, 242, 236, 0.28) 60%, rgba(246, 242, 236, 0.04) 100%)",
               }}
             />
-            {/* Mobile balanced scrim */}
             <div
               className="block md:hidden h-full w-full"
               style={{
@@ -385,52 +672,35 @@ export function HeroSection() {
             />
           </div>
 
-          {/* Layer 3: Editorial Hero Typography & CTAs */}
+          {/* Layer 3: Top-Anchored Responsive Hero Copy (Zero Font-Swap CLS) */}
           <div
             ref={copyOverlayRef}
-            className="absolute inset-0 z-[3] flex items-center pt-[72px] lg:pt-[88px] will-change-transform"
+            className="absolute inset-0 z-[3] flex items-start pt-[96px] sm:pt-[118px] lg:pt-[88px] lg:items-center"
           >
             <div className="atelier-container">
-              <motion.div
-                variants={heroContainerVariants}
-                initial="hidden"
-                animate={entranceState}
-                className="max-w-2xl"
-              >
-                <motion.div
-                  variants={heroItemVariants}
-                  className="flex items-center gap-3 text-[var(--text-muted)]"
-                >
+              <div className="max-w-2xl">
+                <div className="flex items-center gap-3 text-[var(--text-muted)]">
                   <span
                     aria-hidden="true"
                     className="h-px w-6 bg-[var(--accent)]"
                   />
                   <span className="type-eyebrow">{hero.eyebrow}</span>
-                </motion.div>
+                </div>
 
-                <motion.h1
-                  variants={heroItemVariants}
-                  className="mt-5 type-hero-h1 text-[var(--text-ink)]"
-                >
+                <h1 className="mt-5 type-hero-h1 text-[var(--text-ink)]">
                   {renderHeadlineWithAccent(
                     hero.headline,
                     hero.headlineItalicWord
                   )}
-                </motion.h1>
+                </h1>
 
-                <motion.p
-                  variants={heroItemVariants}
-                  className="mt-5 max-w-xl type-lead text-[var(--text-ink)]/85"
-                >
+                <p className="mt-5 max-w-xl type-lead text-[var(--text-ink)]/85">
                   {hero.subheadline}
-                </motion.p>
+                </p>
 
                 {/* Primary + Secondary CTAs */}
-                <motion.div
-                  variants={heroItemVariants}
-                  className="mt-7 flex flex-wrap items-center gap-3.5"
-                >
-                  <motion.a
+                <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                  <m.a
                     href={cta.primaryHref}
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.98 }}
@@ -443,9 +713,9 @@ export function HeroSection() {
                   >
                     <span>{cta.primaryLabel}</span>
                     <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                  </motion.a>
+                  </m.a>
 
-                  <motion.a
+                  <m.a
                     href={cta.secondaryHref}
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.98 }}
@@ -454,21 +724,21 @@ export function HeroSection() {
                       e.preventDefault();
                       scrollToHref(cta.secondaryHref);
                     }}
-                    className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[var(--bg-primary)]/90 px-6 py-3.5 text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-ink)] backdrop-blur-sm transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[var(--bg-primary)]/90 px-6 py-3.5 text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-ink)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
                     <span>{cta.secondaryLabel}</span>
                     <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-                  </motion.a>
-                </motion.div>
+                  </m.a>
+                </div>
 
                 {/* Service Anchor Pills */}
-                <motion.div variants={heroItemVariants} className="mt-8">
+                <div className="mt-8">
                   <p className="mb-2.5 type-eyebrow text-[var(--text-muted)]">
                     Core Specialties
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {hero.servicePills.map((pill) => (
-                      <motion.button
+                      <m.button
                         key={pill.label}
                         type="button"
                         whileHover={{ y: -2 }}
@@ -480,20 +750,19 @@ export function HeroSection() {
                             pill.href
                           )
                         }
-                        className="rounded-full bg-[var(--bg-primary)]/85 px-4 py-2 text-[13px] font-medium tracking-[-0.01em] text-[var(--text-ink)] backdrop-blur-sm transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                        className="rounded-full bg-[var(--bg-primary)]/85 px-4 py-2 text-[13px] font-medium tracking-[-0.01em] text-[var(--text-ink)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                       >
                         {pill.label}
-                      </motion.button>
+                      </m.button>
                     ))}
                   </div>
-                </motion.div>
+                </div>
 
-                {/* Subtle Scroll Cue */}
+                {/* Subtle Scroll Cue (pauses automatically when scrolled past or off-screen) */}
                 {!reducedMotion ? (
                   <div ref={scrollCueRef} className="mt-7 inline-block">
-                    <motion.a
+                    <a
                       href="#hero-pillars"
-                      variants={heroItemVariants}
                       onClick={(e) => {
                         e.preventDefault();
                         scrollToHref("#hero-pillars");
@@ -504,23 +773,25 @@ export function HeroSection() {
                         aria-hidden="true"
                         className="relative h-7 w-px overflow-hidden bg-[var(--accent)]/30"
                       >
-                        <motion.span
-                          animate={{ y: ["-100%", "220%"] }}
-                          transition={{
-                            duration: 2.1,
-                            repeat: Infinity,
-                            ease: "easeInOut",
-                          }}
-                          className="absolute inset-x-0 top-0 h-1/2 w-full bg-[var(--accent)]"
-                        />
+                        {heroInView && cueActive ? (
+                          <m.span
+                            animate={{ y: ["-100%", "220%"] }}
+                            transition={{
+                              duration: 2.1,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                            }}
+                            className="absolute inset-x-0 top-0 h-1/2 w-full bg-[var(--accent)]"
+                          />
+                        ) : null}
                       </span>
                       <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--accent)] transition-opacity group-hover:opacity-75">
                         {hero.scrollCueLabel || "Scroll to Explore"}
                       </span>
-                    </motion.a>
+                    </a>
                   </div>
                 ) : null}
-              </motion.div>
+              </div>
             </div>
           </div>
 
@@ -540,7 +811,7 @@ export function HeroSection() {
         </div>
       </div>
 
-      {/* Bottom Hero Editorial Beauty Cards (Transitions cleanly after 100% video scrub) */}
+      {/* Bottom Hero Editorial Beauty Cards */}
       <div id="hero-pillars" className="atelier-container">
         <div
           ref={pillarsGridRef}
@@ -548,7 +819,7 @@ export function HeroSection() {
         >
           {hero.pillars.map((pillar) => (
             <div key={pillar.id} data-hero-pillar>
-              <motion.div
+              <m.div
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
                 className="h-full rounded-[20px] bg-[var(--bg-surface)]/65 p-6 transition-colors hover:bg-[var(--bg-surface)]"
@@ -564,7 +835,7 @@ export function HeroSection() {
                 <p className="mt-2.5 text-[14px] leading-[1.65] font-normal text-[var(--text-muted)]">
                   {pillar.note}
                 </p>
-              </motion.div>
+              </m.div>
             </div>
           ))}
         </div>

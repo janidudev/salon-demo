@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import { clientConfig } from "@/lib/config";
 import { getGsap } from "@/lib/gsap";
 
@@ -41,9 +42,10 @@ export function ExperienceSection() {
           );
         }
 
-        if (portraitMediaRef.current) {
+        const portraitMediaEl = portraitMediaRef.current;
+        if (portraitMediaEl) {
           gsap.fromTo(
-            portraitMediaRef.current,
+            portraitMediaEl,
             { scale: 1.07 },
             {
               scale: 1,
@@ -53,10 +55,21 @@ export function ExperienceSection() {
                 start: "top bottom",
                 end: "bottom top",
                 scrub: 0.7,
+                onToggle: ({ isActive }) => {
+                  portraitMediaEl.style.willChange = isActive
+                    ? "transform"
+                    : "auto";
+                },
               },
             }
           );
         }
+
+        return () => {
+          if (portraitMediaEl) {
+            portraitMediaEl.style.willChange = "auto";
+          }
+        };
       });
     }, sectionRef);
 
@@ -117,13 +130,14 @@ export function ExperienceSection() {
               <div className="aspect-[3/4] w-full max-w-[440px] mx-auto lg:max-w-none overflow-hidden rounded-[24px] bg-[var(--bg-contrast-surface)] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)]">
                 <div
                   ref={portraitMediaRef}
-                  className="h-full w-full will-change-transform"
+                  className="relative h-full w-full"
                 >
-                  <img
+                  <Image
                     src={experience.imagePath}
                     alt={experience.headline}
-                    loading="lazy"
-                    className="h-full w-full object-cover object-center"
+                    fill
+                    sizes="(max-width: 1024px) 92vw, 460px"
+                    className="object-cover object-center"
                   />
                 </div>
               </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import { clientConfig } from "@/lib/config";
 import { getGsap } from "@/lib/gsap";
 
@@ -21,9 +22,12 @@ export function AboutSection() {
       mm.add(
         "(prefers-reduced-motion: no-preference) and (min-width: 1024px)",
         () => {
-          if (portraitRef.current) {
+          const portraitEl = portraitRef.current;
+          const detailEl = detailRef.current;
+
+          if (portraitEl) {
             gsap.fromTo(
-              portraitRef.current,
+              portraitEl,
               { y: -14 },
               {
                 y: 18,
@@ -33,14 +37,17 @@ export function AboutSection() {
                   start: "top bottom",
                   end: "bottom top",
                   scrub: 0.7,
+                  onToggle: ({ isActive }) => {
+                    portraitEl.style.willChange = isActive ? "transform" : "auto";
+                  },
                 },
               }
             );
           }
 
-          if (detailRef.current) {
+          if (detailEl) {
             gsap.fromTo(
-              detailRef.current,
+              detailEl,
               { y: 34 },
               {
                 y: -38,
@@ -50,10 +57,18 @@ export function AboutSection() {
                   start: "top bottom",
                   end: "bottom top",
                   scrub: 0.7,
+                  onToggle: ({ isActive }) => {
+                    detailEl.style.willChange = isActive ? "transform" : "auto";
+                  },
                 },
               }
             );
           }
+
+          return () => {
+            if (portraitEl) portraitEl.style.willChange = "auto";
+            if (detailEl) detailEl.style.willChange = "auto";
+          };
         }
       );
 
@@ -105,27 +120,29 @@ export function AboutSection() {
             <div className="relative pb-8 sm:pb-10 pr-4 sm:pr-8">
               <div
                 ref={portraitRef}
-                className="aspect-[3/4] w-full overflow-hidden rounded-[22px] bg-[var(--bg-primary)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.14)] will-change-transform"
+                className="relative aspect-[3/4] w-full overflow-hidden rounded-[22px] bg-[var(--bg-primary)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.14)]"
               >
-                <img
+                <Image
                   src={about.imagePath}
                   alt={about.headline}
-                  loading="lazy"
-                  className="h-full w-full object-cover object-center"
+                  fill
+                  sizes="(max-width: 1024px) 92vw, 480px"
+                  className="object-cover object-center"
                 />
               </div>
 
               {about.detailImagePath ? (
                 <div
                   ref={detailRef}
-                  className="absolute bottom-0 right-0 w-36 sm:w-44 lg:w-48 aspect-square overflow-hidden rounded-[18px] bg-[var(--bg-primary)] shadow-[0_18px_40px_-14px_rgba(29,24,21,0.18)] ring-4 ring-[var(--bg-surface)] will-change-transform"
+                  className="absolute bottom-0 right-0 w-36 sm:w-44 lg:w-48 aspect-square overflow-hidden rounded-[18px] bg-[var(--bg-primary)] shadow-[0_18px_40px_-14px_rgba(29,24,21,0.18)] ring-4 ring-[var(--bg-surface)]"
                 >
-                  <img
+                  <Image
                     src={about.detailImagePath}
                     alt=""
                     aria-hidden="true"
-                    loading="lazy"
-                    className="h-full w-full object-cover object-center"
+                    fill
+                    sizes="(max-width: 640px) 144px, 192px"
+                    className="object-cover object-center"
                   />
                 </div>
               ) : null}

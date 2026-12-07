@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import Image from "next/image";
+import { AnimatePresence, m } from "framer-motion";
 import { ArrowRight, Minus, Plus } from "lucide-react";
 import { useBooking } from "@/context/BookingContext";
 import { clientConfig } from "@/lib/config";
@@ -62,9 +63,16 @@ export function SignatureServicesSection() {
                 start: "top 80%",
                 end: "center center",
                 scrub: 0.7,
+                onToggle: ({ isActive }) => {
+                  card.style.willChange = isActive ? "transform" : "auto";
+                },
               },
             }
           );
+
+          return () => {
+            card.style.willChange = "auto";
+          };
         }
       );
     }, sectionRef);
@@ -101,15 +109,16 @@ export function SignatureServicesSection() {
           <div className="lg:col-span-5 flex items-center justify-center">
             <div
               ref={tiltedCardRef}
-              className="relative w-full max-w-[360px] aspect-[3/4] rotate-[-3deg] lg:rotate-0 overflow-hidden rounded-[24px] bg-[var(--bg-surface)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.16)] will-change-transform"
+              className="relative w-full max-w-[360px] aspect-[3/4] rotate-[-3deg] lg:rotate-0 overflow-hidden rounded-[24px] bg-[var(--bg-surface)] shadow-[0_24px_60px_-20px_rgba(29,24,21,0.16)]"
             >
               {signatureCategories.map((category, idx) => (
-                <img
+                <Image
                   key={category.id}
                   src={category.imagePath}
                   alt={category.title}
-                  loading="lazy"
-                  className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${
+                  fill
+                  sizes="(max-width: 1024px) 90vw, 360px"
+                  className={`object-cover object-center transition-opacity duration-500 ${
                     idx === activeCatIndex ? "opacity-100" : "opacity-0"
                   }`}
                 />
@@ -259,7 +268,7 @@ export function SignatureServicesSection() {
 
                     <AnimatePresence initial={false}>
                       {isOpen ? (
-                        <motion.div
+                        <m.div
                           key={panelId}
                           id={panelId}
                           initial={{ height: 0, opacity: 0 }}
@@ -270,12 +279,13 @@ export function SignatureServicesSection() {
                         >
                           <div className="pb-8 pt-2 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
                             <div className="lg:col-span-3">
-                              <div className="aspect-[3/4] max-w-[220px] overflow-hidden rounded-[16px] bg-[var(--bg-surface)] shadow-[0_14px_34px_-14px_rgba(29,24,21,0.14)]">
-                                <img
+                              <div className="relative aspect-[3/4] w-full max-w-[220px] overflow-hidden rounded-[16px] bg-[var(--bg-surface)] shadow-[0_14px_34px_-14px_rgba(29,24,21,0.14)]">
+                                <Image
                                   src={service.imagePath}
                                   alt={service.title}
-                                  loading="lazy"
-                                  className="h-full w-full object-cover object-center"
+                                  fill
+                                  sizes="220px"
+                                  className="object-cover object-center"
                                 />
                               </div>
                             </div>
@@ -303,7 +313,7 @@ export function SignatureServicesSection() {
                                 ) : null}
 
                                 <div>
-                                  <motion.button
+                                  <m.button
                                     type="button"
                                     whileHover={{ y: -2 }}
                                     whileTap={{ scale: 0.98 }}
@@ -324,12 +334,12 @@ export function SignatureServicesSection() {
                                       className="h-4 w-4"
                                       strokeWidth={1.5}
                                     />
-                                  </motion.button>
+                                  </m.button>
                                 </div>
                               </div>
                             </div>
                           </div>
-                        </motion.div>
+                        </m.div>
                       ) : null}
                     </AnimatePresence>
                   </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import Image from "next/image";
 import { MoveHorizontal } from "lucide-react";
 import { clientConfig } from "@/lib/config";
 
@@ -138,12 +139,13 @@ export function BeforeAfterCompare() {
             className="relative w-full max-w-[560px] aspect-[509/480] overflow-hidden rounded-[20px] bg-[var(--bg-surface)] shadow-md select-none touch-none cursor-ew-resize"
           >
             {/* Base Layer: After Image */}
-            <img
+            <Image
               src={beforeAfter.afterImagePath}
               alt={beforeAfter.afterLabel}
-              loading="lazy"
+              fill
+              sizes="(max-width: 1024px) 92vw, 560px"
               draggable={false}
-              className="absolute inset-0 h-full w-full object-cover object-center pointer-events-none"
+              className="object-cover object-center pointer-events-none"
             />
 
             {/* Top Clipped Layer: Before Image */}
@@ -153,12 +155,13 @@ export function BeforeAfterCompare() {
                 clipPath: `inset(0 ${100 - position}% 0 0)`,
               }}
             >
-              <img
+              <Image
                 src={beforeAfter.beforeImagePath}
                 alt={beforeAfter.beforeLabel}
-                loading="lazy"
+                fill
+                sizes="(max-width: 1024px) 92vw, 560px"
                 draggable={false}
-                className="h-full w-full object-cover object-center"
+                className="object-cover object-center pointer-events-none"
               />
             </div>
 
