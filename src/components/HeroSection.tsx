@@ -196,7 +196,7 @@ export function HeroSection() {
     if (!ctx) return;
 
     let disposed = false;
-    const maxCacheSize = isMobile ? 72 : frameCount;
+    const maxCacheSize = isMobile ? 72 : Math.min(frameCount, 144);
     const cache = new Map<number, DecodedFrame>();
     const inFlight = new Set<number>();
     const failed = new Set<number>();
@@ -377,7 +377,7 @@ export function HeroSection() {
         frameCount - 1,
         Math.max(0, Math.round(targetFrameRef.current))
       );
-      const maxRadius = isMobile ? 48 : frameCount;
+      const maxRadius = isMobile ? 36 : 64;
 
       if (!cache.has(0) && !inFlight.has(0) && !failed.has(0)) {
         return 0;
@@ -406,8 +406,8 @@ export function HeroSection() {
         }
       }
 
-      // On desktop, top up remaining frames once nearby radius is cached
-      if (!isMobile) {
+      // Only backfill the full sequence when it fits inside the desktop cache ceiling
+      if (!isMobile && frameCount <= maxCacheSize) {
         for (let i = 0; i < frameCount; i += 1) {
           if (!cache.has(i) && !inFlight.has(i) && !failed.has(i)) {
             return i;

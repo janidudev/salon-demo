@@ -59,7 +59,7 @@
     "frameSequence": {
       "desktopBasePath": "/assets/client/frames/desktop/f_",
       "mobileBasePath": "/assets/client/frames/mobile/f_",
-      "frameCount": 120,
+      "frameCount": 240,
       "extension": "webp"
     },
     "mediaCaption": "Movement · Gloss · Natural Form",
