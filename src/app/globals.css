@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: var(--font-manrope), "Manrope", system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-manrope), "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --bg-primary: #f6f2ec;
+  --bg-surface: #ece5db;
+  --text-ink: #1d1815;
+  --text-muted: #665d56;
+  --accent: #7a5340;
+  --accent-contrast: #f6f2ec;
+  --bg-contrast: #241e1b;
+  --bg-contrast-surface: #312925;
+  --text-on-contrast: #f6f2ec;
+  --text-muted-on-contrast: #c4bab1;
+  --border-hairline: rgba(29, 24, 21, 0.08);
+  --border-hairline-dark: rgba(246, 242, 236, 0.10);
+}
+
+html {
+  background-color: var(--bg-primary);
+  color: var(--text-ink);
+  font-family: var(--font-body);
+  scroll-behavior: auto;
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-ink);
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.7;
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+}
+
+/* Custom Editorial Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-hairline);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* Clean Manrope Typography Scale (Apple-Inspired Minimal Luxury) */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.type-hero-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 5.9vw, 5.75rem);
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  font-weight: 400;
+}
+
+.type-section-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 3.85vw, 4rem);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+}
+
+.type-oversized-link {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 2.9vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+}
+
+.type-card-h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1.75vw, 1.75rem);
+  line-height: 1.14;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+}
+
+.type-numeral {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-size: clamp(1.125rem, 1.5vw, 1.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+
+.type-lead {
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.15vw, 1.125rem);
+  line-height: 1.7;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+}
+
+.type-body {
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.08vw, 1.125rem);
+  line-height: 1.7;
+  font-weight: 400;
+}
+
+.type-eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* Balanced Editorial Container */
+.atelier-container {
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .atelier-container {
+    padding-inline: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .atelier-container {
+    padding-inline: 3rem;
+  }
+}
+
+/* Champagne Gold Halo Custom Cursor (Desktop Fine Pointer Only) */
+@media (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html.has-champagne-cursor,
+  html.has-champagne-cursor * {
+    cursor: none !important;
+  }
+}
+
+/* Reduced Motion Safety */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
