@@ -104,8 +104,8 @@
       "Hair health prioritised alongside tone, fullness, and natural movement",
       "Transparent aftercare routines tailored to your hair type and lifestyle"
     ],
-    "imagePath": "/assets/client/about-portrait.jpg",
-    "detailImagePath": "/assets/client/about-detail.jpg"
+    "imagePath": "/assets/client/about-portrait.webp",
+    "detailImagePath": "/assets/client/about-detail.webp"
   },
   "signatureCategories": [
     {
@@ -113,21 +113,21 @@
       "title": "Hair Styling & Colour",
       "subtitle": "Precision cutting, dimensional balayage & restorative hair treatments",
       "href": "#services-menu",
-      "imagePath": "/assets/client/service-02.jpg"
+      "imagePath": "/assets/client/service-02.webp"
     },
     {
       "id": "02",
       "title": "Luxury Hair Extensions",
       "subtitle": "Custom shade-matched length, discreet volume & gentle maintenance",
       "href": "#extensions",
-      "imagePath": "/assets/client/service-03.jpg"
+      "imagePath": "/assets/client/service-03.webp"
     },
     {
       "id": "03",
       "title": "Bridal Hair & Wedding Styling",
       "subtitle": "Romantic editorial trials & unhurried wedding morning preparation",
       "href": "#bridal",
-      "imagePath": "/assets/client/service-04.jpg"
+      "imagePath": "/assets/client/service-04.webp"
     }
   ],
   "services": [
@@ -137,7 +137,7 @@
       "category": "Hair Styling & Colour",
       "summary": "Bespoke cutting, shape refinement, signature blow-dries and effortless occasion styling shaped around face balance and natural movement.",
       "idealFor": "Guests seeking wearable structure, airy layers, soft fringes, or polished movement.",
-      "imagePath": "/assets/client/service-01.jpg"
+      "imagePath": "/assets/client/service-01.webp"
     },
     {
       "id": "02",
@@ -145,7 +145,7 @@
       "category": "Hair Styling & Colour",
       "summary": "Soft-grown dimensional balayage, rich tonal brunettes, creamy blondes and luminous demi-permanent glosses designed for graceful grow-out.",
       "idealFor": "Natural depth, sun-softened lightness and low-stress colour maintenance.",
-      "imagePath": "/assets/client/service-02.jpg"
+      "imagePath": "/assets/client/service-02.webp"
     },
     {
       "id": "03",
@@ -153,7 +153,7 @@
       "category": "Luxury Hair Extensions",
       "summary": "Discreet, custom colour-matched hair extensions tailored to add seamless length, fill fine ends, or restore natural-feeling density.",
       "idealFor": "Women wanting undetectable blends, comfortable wear and healthy natural hair underneath.",
-      "imagePath": "/assets/client/service-03.jpg"
+      "imagePath": "/assets/client/service-03.webp"
     },
     {
       "id": "04",
@@ -161,7 +161,7 @@
       "category": "Bridal Hair & Wedding Styling",
       "summary": "Romantic, camera-ready bridal hairstyles ranging from undone textured chignons to polished Hollywood waves, supported by private trials.",
       "idealFor": "Brides and bridal parties looking for calm preparation and all-day structural hold.",
-      "imagePath": "/assets/client/service-04.jpg"
+      "imagePath": "/assets/client/service-04.webp"
     },
     {
       "id": "05",
@@ -169,7 +169,7 @@
       "category": "Hair Styling & Colour",
       "summary": "Targeted bond-supporting, deep hydration and scalp comfort rituals designed to restore elasticity, shine and softness.",
       "idealFor": "Colour-treated, dry, heat-styled or extension-ready hair requiring renewal.",
-      "imagePath": "/assets/client/service-05.jpg"
+      "imagePath": "/assets/client/service-05.webp"
     },
     {
       "id": "06",
@@ -177,7 +177,7 @@
       "category": "Consultation & Guidance",
       "summary": "Dedicated unhurried appointments to assess hair health, swatch extension shades, review inspiration and map out realistic multi-step goals.",
       "idealFor": "New guests, corrective colour planning, first-time extensions and bridal enquiries.",
-      "imagePath": "/assets/client/service-06.jpg"
+      "imagePath": "/assets/client/service-06.webp"
     }
   ],
   "extensions": {
@@ -185,8 +185,8 @@
     "headline": "Seamless Length, Volume & Undetectable Blending",
     "intro": "Thoughtful extension work should never look heavy or feel restrictive. Every placement begins with custom tonal shade matching and careful weight distribution tailored to your natural density.",
     "ctaLabel": "Book an Extension Consultation",
-    "primaryImagePath": "/assets/client/extensions-main.jpg",
-    "detailImagePath": "/assets/client/extensions-detail.jpg",
+    "primaryImagePath": "/assets/client/extensions-main.webp",
+    "detailImagePath": "/assets/client/extensions-detail.webp",
     "techniques": [
       {
         "id": "blending",
@@ -218,8 +218,8 @@
     "eyebrow": "04 / Bridal Hair & Wedding Styling",
     "headline": "Romantic, Unhurried Bridal Styling",
     "intro": "From intimate private styling trials to calm wedding morning preparation for you and your bridal party, every detail is shaped around your dress neckline, veil placement, and venue atmosphere.",
-    "leftImagePath": "/assets/client/bridal-01.jpg",
-    "rightImagePath": "/assets/client/bridal-02.jpg",
+    "leftImagePath": "/assets/client/bridal-01.webp",
+    "rightImagePath": "/assets/client/bridal-02.webp",
     "ctaLabel": "Enquire About Bridal Dates",
     "highlights": [
       { "step": "01", "title": "Private Bridal Trial", "note": "Explore silhouettes, hairpieces and veil securing ahead of the day." },
@@ -238,8 +238,8 @@
       "caption": "Interactive comparison slot — plug authentic client before/after salon frames here",
       "beforeLabel": "Before Lookbook Frame",
       "afterLabel": "After Lookbook Frame",
-      "beforeImagePath": "/assets/client/transform-before.jpg",
-      "afterImagePath": "/assets/client/transform-after.jpg",
+      "beforeImagePath": "/assets/client/transform-before.webp",
+      "afterImagePath": "/assets/client/transform-after.webp",
       "isDemoLookbook": true
     },
     "items": [
@@ -247,42 +247,42 @@
         "title": "Soft Warm Champagne Balayage",
         "category": "Colour & Balayage",
         "location": "Editorial Lookbook Study",
-        "imagePath": "/assets/client/gallery-01.jpg",
+        "imagePath": "/assets/client/gallery-01.webp",
         "isDemoLookbook": true
       },
       {
         "title": "Rich Chestnut Gloss & Layers",
         "category": "Cutting & Styling",
         "location": "Editorial Lookbook Study",
-        "imagePath": "/assets/client/gallery-02.jpg",
+        "imagePath": "/assets/client/gallery-02.webp",
         "isDemoLookbook": true
       },
       {
         "title": "Seamless Fullness & Blended Ends",
         "category": "Extensions",
         "location": "Editorial Lookbook Study",
-        "imagePath": "/assets/client/gallery-03.jpg",
+        "imagePath": "/assets/client/gallery-03.webp",
         "isDemoLookbook": true
       },
       {
         "title": "Undone Romantic Bridal Chignon",
         "category": "Bridal",
         "location": "Editorial Lookbook Study",
-        "imagePath": "/assets/client/gallery-04.jpg",
+        "imagePath": "/assets/client/gallery-04.webp",
         "isDemoLookbook": true
       },
       {
         "title": "Luminous Face-Framing Ribbon Lights",
         "category": "Colour & Balayage",
         "location": "Editorial Lookbook Study",
-        "imagePath": "/assets/client/gallery-05.jpg",
+        "imagePath": "/assets/client/gallery-05.webp",
         "isDemoLookbook": true
       },
       {
         "title": "Soft Brushed Waves & Veil Silhouette",
         "category": "Bridal",
         "location": "Editorial Lookbook Study",
-        "imagePath": "/assets/client/gallery-06.jpg",
+        "imagePath": "/assets/client/gallery-06.webp",
         "isDemoLookbook": true
       }
     ]
@@ -291,7 +291,7 @@
     "eyebrow": "06 / The Salon Experience",
     "headline": "Calm Studio Care From Consultation to Aftercare",
     "intro": "A restorative salon visit relies as much on atmosphere and communication as technical skill.",
-    "imagePath": "/assets/client/experience-portrait.jpg",
+    "imagePath": "/assets/client/experience-portrait.webp",
     "steps": [
       {
         "id": "01",
@@ -350,7 +350,7 @@
     "eyebrow": "08 / Frequently Asked Questions",
     "headline": "Questions & Preparation Guidance",
     "intro": "Clear answers covering appointments, consultations, colour patch testing, hair extensions, bridal bookings and home maintenance.",
-    "imagePath": "/assets/client/faq-portrait.jpg",
+    "imagePath": "/assets/client/faq-portrait.webp",
     "items": [
       {
         "id": "01",
@@ -404,9 +404,9 @@
     "email": "enquiries@salon-preview.example",
     "bookingSystemNote": "Preview enquiry confirmation — connects to your salon's booking link or email workflow upon deployment.",
     "instagramPreviewImages": [
-      "/assets/client/gallery-01.jpg",
-      "/assets/client/gallery-03.jpg",
-      "/assets/client/gallery-04.jpg"
+      "/assets/client/gallery-01.webp",
+      "/assets/client/gallery-03.webp",
+      "/assets/client/gallery-04.webp"
     ]
   },
   "footer": {
